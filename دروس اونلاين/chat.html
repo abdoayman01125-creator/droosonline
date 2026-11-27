@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دعم دروس أونلاين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: 'Cairo', Tahoma, Arial, sans-serif; background: #0b1120; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+    .header { background: #1e293b; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .back-btn { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 8px 16px; border-radius: 10px; cursor: pointer; font-weight: bold; font-family: inherit; }
+    .back-btn:hover { background: rgba(255,255,255,0.15); }
+    .chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; max-width: 800px; width: 100%; margin: auto; box-sizing: border-box; }
+    .welcome { text-align: center; background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 10px; border: 1px solid rgba(56, 189, 248, 0.2); }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 15px; }
+    .quick-btn { background: #0284c7; color: #fff; border: none; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 13px; font-family: inherit; transition: 0.2s; }
+    .quick-btn:hover { background: #0369a1; }
+    .msg { max-width: 75%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+    .msg.student { background: #2563eb; align-self: flex-start; border-bottom-right-radius: 2px; }
+    .msg.admin { background: #334155; align-self: flex-end; border-bottom-left-radius: 2px; border: 1px solid #38bdf8; }
+    .msg-sender { font-size: 11px; opacity: 0.7; margin-bottom: 4px; display: block; }
+    .input-area { background: #1e293b; padding: 15px; border-top: 1px solid #334155; }
+    .input-container { max-width: 800px; margin: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+    input { padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; font-family: inherit; }
+    #studentName { width: 180px; }
+    #messageInput { flex: 1; min-width: 200px; }
+    .send-btn { background: #16a34a; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .send-btn:hover { background: #15803d; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h3 style="margin:0; color:#38bdf8;">دعم دروس أونلاين</h3>
+    <button onclick="goBack()" class="back-btn">رجوع للخلف ↩</button>
+  </div>
+
+  <div class="chat-box" id="chatBox">
+    <div class="welcome">
+      <h3 style="margin-top:0;">أهلاً بيك 👋</h3>
+      <p style="color:#94a3b8; font-size:14px;">اكتب سؤالك أو مشكلتك، وهنرد عليك هنا في نفس الصفحة فوراً.</p>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="sendQuick('عايز أجدد اشتراكي')">عايز أجدد اشتراكي</button>
+        <button class="quick-btn" onclick="sendQuick('مش قادر أدخل بالكود')">مش قادر أدخل بالكود</button>
+        <button class="quick-btn" onclick="sendQuick('الفيديو مش بيشتغل معايا')">الفيديو مش بيشتغل معايا</button>
+        <button class="quick-btn" onclick="sendQuick('عندي استفسار عن الباقات')">عندي استفسار عن الباقات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-container">
+      <input type="text" id="studentName" placeholder="اكتب اسمك هنا...">
+      <input type="text" id="messageInput" placeholder="اكتب رسالتك..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button class="send-btn" onclick="sendMessage()">إرسال</button>
+    </div>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://vgetzjsdfcswauaoqbhi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ZrIoFQS1lwzwNWi43DcPpw_h4Yk_pK5';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // لو الطالب اختار باقة من الصفحة الرئيسية يكتبها له تلقائياً
+  const selectedPlan = localStorage.getItem('selected_plan');
+  if (selectedPlan) {
+    document.getElementById('messageInput').value = 'أهلاً، محتاج أشترك في: ' + selectedPlan;
+    localStorage.removeItem('selected_plan');
+  }
+
+  // استرجاع اسم الطالب لو مسجل دخول أو كاتبه قبل كده
+  const savedName = localStorage.getItem('student_name') || localStorage.getItem('chat_student_name');
+  if (savedName) {
+    document.getElementById('studentName').value = savedName;
+  }
+
+  function goBack() {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = 'index.html';
+    }
+  }
+
+  function sendQuick(text) {
+    document.getElementById('messageInput').value = text;
+    sendMessage();
+  }
+
+  // دالة توليد الرد التلقائي الذكي
+  function getAutoReply(msg) {
+    if (msg.includes('كود')) {
+      return 'أهلاً بك يا بطل! تأكد من كتابة الكود بدون مسافات وبحروف إنجليزية صحيحة. لو استمرت المشكلة، ابعت الكود هنا وهنراجعه فوراً.';
+    }
+    if (msg.includes('باقات') || msg.includes('أشترك') || msg.includes('اشتراك') || msg.includes('أجدد')) {
+      return 'لتفعيل أو تجديد اشتراكك، يمكنك اختيار الباقة المناسبة من الصفحة الرئيسية، وسيقوم الأدمن بالتواصل معك هنا لإرسال كود التفعيل الخاص بك.';
+    }
+    if (msg.includes('فيديو') || msg.includes('مش بيشتغل')) {
+      return 'تأكد من استقرار سرعة الإنترنت لديك أو جرب تحديث الصفحة (Refresh) أو فتح المنصة من متصفح Google Chrome. لو المشكلة مستمرة اكتب اسم الدرس هنا.';
+    }
+    return 'أهلاً بك في دعم دروس أونلاين! تم استلام رسالتك بنجاح، وسيقوم الأدمن بمراجعتها والرد عليك في أقرب وقت.';
+  }
+
+  async function sendMessage() {
+    const nameInput = document.getElementById('studentName');
+    const msgInput = document.getElementById('messageInput');
+    const student_name = nameInput.value.trim();
+    const message = msgInput.value.trim();
+
+    if (!student_name) {
+      alert('من فضلك اكتب اسمك الأول عشان نقدر نرد عليك.');
+      nameInput.focus();
+      return;
+    }
+    if (!message) return;
+
+    localStorage.setItem('chat_student_name', student_name);
+    msgInput.value = '';
+
+    // 1. حفظ رسالة الطالب في قاعدة البيانات
+    await db.from('support_messages').insert([{
+      student_name: student_name,
+      message: message,
+      sender: 'student'
+    }]);
+
+    loadMessages();
+
+    // 2. إرسال الرد التلقائي بعد ثانية واحدة وحفظه في القاعدة عشان تشوفه في لوحة الأدمن
+    setTimeout(async () => {
+      const autoReplyText = getAutoReply(message);
+
+      await db.from('support_messages').insert([{
+        student_name: student_name,
+        message: autoReplyText,
+        sender: 'admin'
+      }]);
+
+      loadMessages();
+    }, 1000);
+  }
+
+  async function loadMessages() {
+    const student_name = document.getElementById('studentName').value.trim();
+    if (!student_name) return;
+
+    const { data } = await db
+      .from('support_messages')
+      .select('*')
+      .eq('student_name', student_name)
+      .order('created_at', { ascending: true });
+
+    if (!data) return;
+
+    const chatBox = document.getElementById('chatBox');
+    const oldMsgs = chatBox.querySelectorAll('.msg');
+    oldMsgs.forEach(m => m.remove());
+
+    data.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'msg ' + item.sender;
+      div.innerHTML = `<span class="msg-sender">${item.sender === 'admin' ? 'الدعم الفني' : item.student_name}</span>${item.message}`;
+      chatBox.appendChild(div);
+    });
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  setInterval(loadMessages, 3000);
+  loadMessages();
+</script>
+
+</body>
+</html>
