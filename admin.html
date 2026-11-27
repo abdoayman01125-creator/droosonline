@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم الأدمن - دروس أونلاين</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+    .container { max-width: 850px; margin: auto; display: grid; gap: 20px; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; color: #1e3a8a; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; }
+    label { display: block; margin: 10px 0 5px; font-weight: bold; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; font-family: inherit; }
+    button { margin-top: 15px; background: #16a34a; color: #fff; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; }
+    button:hover { background: #15803d; }
+    .msg { margin-top: 10px; padding: 10px; border-radius: 6px; display: none; font-weight: bold; }
+    .success { background: #dcfce7; color: #166534; display: block; }
+    .error { background: #fee2e2; color: #991b1b; display: block; }
+    .chat-box-admin { max-height: 300px; overflow-y: auto; border: 1px solid #e5e7eb; padding: 12px; border-radius: 8px; background: #f9fafb; margin-bottom: 10px; }
+    .chat-item { padding: 10px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.2s; }
+    .chat-student { background: #e5e7eb; color: #111827; }
+    .chat-admin { background: #dbeafe; color: #1e3a8a; border-right: 4px solid #2563eb; }
+    
+    .manage-list { max-height: 300px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #f9fafb; margin-top: 10px; }
+    .manage-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; border: 1px solid #e5e7eb; gap: 10px; }
+    .manage-info { font-size: 14px; }
+    .manage-badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-left: 5px; }
+    .delete-btn { background: #dc2626; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; width: auto; margin-top: 0; flex-shrink: 0; }
+    .delete-btn:hover { background: #b91c1c; }
+
+    /* تنسيق بناء الأسئلة */
+    .q-builder-box { background: #f8fafc; border: 1px dashed #94a3b8; padding: 15px; border-radius: 8px; margin-top: 15px; }
+    .q-preview-item { background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+
+    #loginOverlay { position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .login-box { background: #1e293b; color: #fff; padding: 30px; border-radius: 12px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .login-box input { background: #0f172a; color: #fff; border: 1px solid #334155; text-align: center; font-size: 16px; margin-top: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2 style="color:#38bdf8; border:none; margin-bottom:5px;">🔒 دخول الأدمن</h2>
+    <p style="color:#94a3b8; font-size:13px; margin-top:0;">أدخل كلمة المرور للوصول للوحة التحكم</p>
+    <input type="password" id="adminPassInput" placeholder="كلمة المرور..." onkeypress="if(event.key==='Enter') checkAdminPass()">
+    <button onclick="checkAdminPass()" style="background:#2563eb;">دخول</button>
+    <div id="loginError" style="color:#f87171; font-size:13px; margin-top:10px; display:none;">كلمة المرور غير صحيحة!</div>
+  </div>
+</div>
+
+<div class="container" id="adminContent" style="display:none;">
+  
+  <!-- 1. إنشاء كود طالب -->
+  <div class="card">
+    <h2>1. إنشاء كود اشتراك لطالب</h2>
+    <label>اسم الطالب:</label>
+    <input type="text" id="studentName" placeholder="مثال: أحمد محمد">
+
+    <label>كود الدخول (أو اضغط توليد تلقائي):</label>
+    <div style="display: flex; gap: 10px;">
+      <input type="text" id="studentCode" placeholder="مثال: STU-1020">
+      <button type="button" onclick="generateCode()" style="margin-top:0; width: 140px; background:#2563eb;">توليد كود</button>
+    </div>
+
+    <label>مدة الصلاحية (بالأيام والساعات):</label>
+    <div class="grid-2">
+      <div>
+        <span style="font-size: 12px; color: #666;">عدد الأيام:</span>
+        <input type="number" id="daysValid" value="30" min="0">
+      </div>
+      <div>
+        <span style="font-size: 12px; color: #666;">عدد الساعات:</span>
+        <input type="number" id="hoursValid" value="0" min="0">
+      </div>
+    </div>
+
+    <button onclick="addStudentCode()">حفظ الكود في قاعدة البيانات</button>
+    <div id="codeMsg" class="msg"></div>
+  </div>
+
+  <!-- 2. إضافة وإدارة المدرسين -->
+  <div class="card">
+    <h2>2. إضافة مدرس جديد</h2>
+    <div class="grid-2">
+      <div>
+        <label>اسم المدرس:</label>
+        <input type="text" id="teacherName" placeholder="مثال: د/ عبدالجواد">
+      </div>
+      <div>
+        <label>المادة:</label>
+        <input type="text" id="teacherSubject" placeholder="مثال: الكيمياء">
+      </div>
+    </div>
+
+    <label>الشعبة / الصف الدراسي:</label>
+    <input type="text" id="teacherTrack" placeholder="مثال: الصف الثالث الثانوي">
+
+    <label>وصف مختصر عن المدرس:</label>
+    <input type="text" id="teacherDesc" placeholder="مثال: تبسيط المعادلات والتفاعلات">
+
+    <label>رابط صورة المدرس (اختياري):</label>
+    <input type="text" id="teacherImage" placeholder="https://example.com/photo.jpg">
+
+    <button onclick="addTeacher()" style="background:#0284c7;">إضافة المدرس</button>
+    <div id="teacherMsg" class="msg"></div>
+
+    <h3 style="margin-top:20px; font-size:15px; color:#475569;">المدرسين المضافين حالياً:</h3>
+    <div id="teachersList" class="manage-list">جاري التحميل...</div>
+  </div>
+
+  <!-- 3. رفع محاضرة جديدة + مذكرة PDF -->
+  <div class="card">
+    <h2>3. رفع محاضرة جديدة + مذكرة PDF</h2>
+    
+    <div class="grid-2">
+      <div>
+        <label>اختر المدرس:</label>
+        <select id="lessonTeacher">
+          <option value="">-- اختر المدرس --</option>
+        </select>
+      </div>
+      <div>
+        <label>اختر الشهر:</label>
+        <select id="lessonMonth">
+          <option value="الشهر الأول">الشهر الأول</option>
+          <option value="الشهر الثاني">الشهر الثاني</option>
+          <option value="الشهر الثالث">الشهر الثالث</option>
+          <option value="الشهر الرابع">الشهر الرابع</option>
+          <option value="الشهر الخامس">الشهر الخامس</option>
+          <option value="الشهر السادس">الشهر السادس</option>
+          <option value="الشهر السابع">الشهر السابع</option>
+          <option value="الشهر الثامن">الشهر الثامن</option>
+          <option value="المراجعة النهائية">المراجعة النهائية</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label>الشعبة / الصف الدراسي:</label>
+        <input type="text" id="track" placeholder="مثال: الصف الثالث الثانوي">
+      </div>
+      <div>
+        <label>المادة:</label>
+        <input type="text" id="subject" placeholder="مثال: الكيمياء">
+      </div>
+    </div>
+
+    <label>عنوان المحاضرة:</label>
+    <input type="text" id="title" placeholder="مثال: المحاضرة الأولى - العناصر الانتقالية">
+
+    <label>وصف مختصر (اختياري):</label>
+    <textarea id="description" rows="2" placeholder="شرح أساسيات الباب الأول..."></textarea>
+
+    <label>رابط فيديو اليوتيوب أو Vimeo ID:</label>
+    <input type="text" id="videoId" placeholder="مثال: https://www.youtube.com/watch?v=XXXXX">
+
+    <label>📄 رابط مذكرة المحاضرة PDF (اختياري - رابط Google Drive أو رابط مباشر):</label>
+    <input type="text" id="pdfUrl" placeholder="https://drive.google.com/file/d/...">
+
+    <button onclick="addLesson()">نشر المحاضرة والمذكرة</button>
+    <div id="lessonMsg" class="msg"></div>
+  </div>
+
+  <!-- 4. إدارة وحذف المحاضرات -->
+  <div class="card">
+    <h2>4. إدارة المحاضرات المنشورة</h2>
+    <div id="lessonsManageList" class="manage-list">جاري تحميل المحاضرات...</div>
+  </div>
+
+  <!-- 5. إنشاء امتحان إلكتروني -->
+  <div class="card">
+    <h2>5. إنشاء امتحان إلكتروني (تصحيح تلقائي)</h2>
+    <div class="grid-2">
+      <div>
+        <label>اختر المدرس:</label>
+        <select id="quizTeacher">
+          <option value="">-- اختر المدرس --</option>
+        </select>
+      </div>
+      <div>
+        <label>اختر الشهر:</label>
+        <select id="quizMonth">
+          <option value="الشهر الأول">الشهر الأول</option>
+          <option value="الشهر الثاني">الشهر الثاني</option>
+          <option value="الشهر الثالث">الشهر الثالث</option>
+          <option value="الشهر الرابع">الشهر الرابع</option>
+          <option value="الشهر الخامس">الشهر الخامس</option>
+          <option value="الشهر السادس">الشهر السادس</option>
+          <option value="المراجعة النهائية">المراجعة النهائية</option>
+        </select>
+      </div>
+    </div>
+
+    <label>عنوان الامتحان:</label>
+    <input type="text" id="quizTitle" placeholder="مثال: امتحان شامل على الشهر الأول">
+
+    <div class="q-builder-box">
+      <strong style="color:#1e3a8a;">➕ إضافة سؤال للامتحان:</strong>
+      <label>نص السؤال:</label>
+      <input type="text" id="qText" placeholder="اكتب السؤال هنا...">
+
+      <div class="grid-2">
+        <div>
+          <label>الاختيار الأول (أ):</label>
+          <input type="text" id="opt0" placeholder="الإجابة الأولى">
+        </div>
+        <div>
+          <label>الاختيار الثاني (ب):</label>
+          <input type="text" id="opt1" placeholder="الإجابة الثانية">
+        </div>
+        <div>
+          <label>الاختيار الثالث (ج):</label>
+          <input type="text" id="opt2" placeholder="الإجابة الثالثة">
+        </div>
+        <div>
+          <label>الاختيار الرابع (د):</label>
+          <input type="text" id="opt3" placeholder="الإجابة الرابعة">
+        </div>
+      </div>
+
+      <label>الإجابة الصحيحة:</label>
+      <select id="correctOpt">
+        <option value="0">الاختيار الأول (أ)</option>
+        <option value="1">الاختيار الثاني (ب)</option>
+        <option value="2">الاختيار الثالث (ج)</option>
+        <option value="3">الاختيار الرابع (د)</option>
+      </select>
+
+      <button type="button" onclick="addQuestionToDraft()" style="background:#0284c7; margin-top:10px;">+ إضافة السؤال لقائمة الامتحان</button>
+    </div>
+
+    <div id="draftQuestionsList" style="margin-top:10px;"></div>
+
+    <button onclick="saveQuiz()" style="background:#7c3aed;">نشر الامتحان للطلاب</button>
+    <div id="quizMsg" class="msg"></div>
+
+    <h3 style="margin-top:20px; font-size:15px; color:#475569;">الامتحانات المنشورة حالياً:</h3>
+    <div id="quizzesManageList" class="manage-list">جاري تحميل الامتحانات...</div>
+  </div>
+
+  <!-- 6. رسائل الدعم الفني -->
+  <div class="card">
+    <h2>6. رسائل الدعم الفني (الطلاب)</h2>
+    <div id="adminChatList" class="chat-box-admin">جاري تحميل الرسائل...</div>
+
+    <label>اسم الطالب اللي هترد عليه:</label>
+    <input type="text" id="replyStudentName" placeholder="اسم الطالب">
+
+    <label>رسالة الرد:</label>
+    <input type="text" id="adminReplyText" placeholder="اكتب ردك للطالب هنا..." onkeypress="if(event.key==='Enter') sendAdminReply()">
+
+    <button onclick="sendAdminReply()" style="background:#2563eb;">إرسال الرد للطالب</button>
+    <div id="replyMsg" class="msg"></div>
+  </div>
+
+</div>
+
+<script>
+  const ADMIN_PASSWORD = 'admin1234';
+
+  function checkAdminPass() {
+    const input = document.getElementById('adminPassInput').value;
+    if (input === ADMIN_PASSWORD) {
+      sessionStorage.setItem('admin_logged_in', 'true');
+      unlockAdmin();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+    }
+  }
+
+  function unlockAdmin() {
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('adminContent').style.display = 'grid';
+    loadTeachers();
+    loadLessonsManage();
+    loadQuizzesManage();
+    loadAdminMessages();
+    setInterval(loadAdminMessages, 3000);
+  }
+
+  if (sessionStorage.getItem('admin_logged_in') === 'true') {
+    unlockAdmin();
+  }
+
+  const SUPABASE_URL = 'https://vgetzjsdfcswauaoqbhi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ZrIoFQS1lwzwNWi43DcPpw_h4Yk_pK5';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // 1. أكواد الطلاب
+  function generateCode() {
+    const randomNum = Math.floor(100000 + Math.random() * 900000);
+    document.getElementById('studentCode').value = 'STU-' + randomNum;
+  }
+
+  async function addStudentCode() {
+    const student_name = document.getElementById('studentName').value.trim();
+    const code = document.getElementById('studentCode').value.trim();
+    const days = parseInt(document.getElementById('daysValid').value) || 0;
+    const hours = parseInt(document.getElementById('hoursValid').value) || 0;
+    const msgBox = document.getElementById('codeMsg');
+
+    if (!student_name || !code || (days === 0 && hours === 0)) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'من فضلك املأ اسم الطالب والكود وحدد المدة.';
+      return;
+    }
+
+    const totalMilliseconds = (days * 24 * 60 * 60 * 1000) + (hours * 60 * 60 * 1000);
+    const expires_at = Date.now() + totalMilliseconds;
+
+    const { error } = await db.from('student_codes').insert([{ student_name, code, expires_at }]);
+
+    if (error) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'حدث خطأ: ' + error.message;
+    } else {
+      msgBox.className = 'msg success';
+      msgBox.innerText = `تم حفظ كود الطالب (${code}) بنجاح!`;
+      document.getElementById('studentName').value = '';
+      document.getElementById('studentCode').value = '';
+    }
+  }
+
+  // 2. المدرسين
+  async function addTeacher() {
+    const name = document.getElementById('teacherName').value.trim();
+    const subject = document.getElementById('teacherSubject').value.trim();
+    const track = document.getElementById('teacherTrack').value.trim();
+    const description = document.getElementById('teacherDesc').value.trim();
+    const image_url = document.getElementById('teacherImage').value.trim();
+    const msgBox = document.getElementById('teacherMsg');
+
+    if (!name || !subject || !track) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'من فضلك اكتب اسم المدرس والمادة والشعبة.';
+      return;
+    }
+
+    const { error } = await db.from('teachers').insert([{ name, subject, track, description, image_url }]);
+
+    if (error) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'حدث خطأ: ' + error.message;
+    } else {
+      msgBox.className = 'msg success';
+      msgBox.innerText = 'تم إضافة المدرس بنجاح!';
+      document.getElementById('teacherName').value = '';
+      document.getElementById('teacherSubject').value = '';
+      document.getElementById('teacherTrack').value = '';
+      document.getElementById('teacherDesc').value = '';
+      document.getElementById('teacherImage').value = '';
+      loadTeachers();
+    }
+  }
+
+  async function loadTeachers() {
+    const { data } = await db.from('teachers').select('*').order('created_at', { ascending: false });
+    const list = document.getElementById('teachersList');
+    const selectLesson = document.getElementById('lessonTeacher');
+    const selectQuiz = document.getElementById('quizTeacher');
+
+    if (!data || data.length === 0) {
+      list.innerHTML = '<p style="text-align:center; color:#6b7280; margin:5px;">لا يوجد مدرسين مضافين بعد.</p>';
+      selectLesson.innerHTML = '<option value="">-- أضف مدرساً أولاً --</option>';
+      selectQuiz.innerHTML = '<option value="">-- أضف مدرساً أولاً --</option>';
+      return;
+    }
+
+    const optionsHtml = '<option value="">-- اختر المدرس --</option>' + 
+      data.map(t => `<option value="${t.name}" data-subject="${t.subject}" data-track="${t.track}">${t.name} (${t.subject})</option>`).join('');
+
+    selectLesson.innerHTML = optionsHtml;
+    selectQuiz.innerHTML = optionsHtml;
+
+    selectLesson.onchange = function() {
+      const selectedOption = selectLesson.options[selectLesson.selectedIndex];
+      if (selectedOption.value) {
+        document.getElementById('subject').value = selectedOption.getAttribute('data-subject') || '';
+        document.getElementById('track').value = selectedOption.getAttribute('data-track') || '';
+      }
+    };
+
+    list.innerHTML = data.map(t => `
+      <div class="manage-item">
+        <div class="manage-info">
+          <strong>${t.name}</strong> - <span class="manage-badge">${t.subject}</span> (${t.track})
+        </div>
+        <button class="delete-btn" onclick="deleteTeacher(${t.id})">حذف</button>
+      </div>
+    `).join('');
+  }
+
+  async function deleteTeacher(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا المدرس؟')) return;
+    await db.from('teachers').delete().eq('id', id);
+    loadTeachers();
+  }
+
+  // 3. المحاضرات والمذكرات
+  async function addLesson() {
+    const teacher_name = document.getElementById('lessonTeacher').value.trim();
+    const month_name = document.getElementById('lessonMonth').value;
+    const track = document.getElementById('track').value.trim();
+    const subject = document.getElementById('subject').value.trim();
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const video_id = document.getElementById('videoId').value.trim();
+    const pdf_url = document.getElementById('pdfUrl').value.trim();
+    const msgBox = document.getElementById('lessonMsg');
+
+    if (!track || !subject || !title || !video_id) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'من فضلك املأ الحقول الأساسية للمحاضرة.';
+      return;
+    }
+
+    const { error } = await db
+      .from('lessons')
+      .insert([{ teacher_name, month_name, track, subject, title, description, video_id, pdf_url }]);
+
+    if (error) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'حدث خطأ: ' + error.message;
+    } else {
+      msgBox.className = 'msg success';
+      msgBox.innerText = `تم نشر المحاضرة في (${month_name}) بنجاح!`;
+      document.getElementById('title').value = '';
+      document.getElementById('description').value = '';
+      document.getElementById('videoId').value = '';
+      document.getElementById('pdfUrl').value = '';
+      loadLessonsManage();
+    }
+  }
+
+  async function loadLessonsManage() {
+    const { data } = await db.from('lessons').select('*').order('created_at', { ascending: false });
+    const list = document.getElementById('lessonsManageList');
+
+    if (!data || data.length === 0) {
+      list.innerHTML = '<p style="text-align:center; color:#6b7280; margin:5px;">لا توجد محاضرات منشورة حالياً.</p>';
+      return;
+    }
+
+    list.innerHTML = data.map(l => `
+      <div class="manage-item">
+        <div class="manage-info">
+          <strong>${l.title}</strong> ${l.pdf_url ? '📄' : ''}<br>
+          <span class="manage-badge">${l.teacher_name || 'عام'}</span>
+          <span class="manage-badge" style="background:#fef3c7; color:#92400e;">${l.month_name || 'الشهر الأول'}</span>
+        </div>
+        <button class="delete-btn" onclick="deleteLesson(${l.id})">حذف</button>
+      </div>
+    `).join('');
+  }
+
+  async function deleteLesson(id) {
+    if (!confirm('هل أنت متأكد من مسح هذه المحاضرة نهائياً؟')) return;
+    await db.from('lessons').delete().eq('id', id);
+    loadLessonsManage();
+  }
+
+  // 4. الامتحانات الإلكترونية
+  let draftQuestions = [];
+
+  function addQuestionToDraft() {
+    const q = document.getElementById('qText').value.trim();
+    const o0 = document.getElementById('opt0').value.trim();
+    const o1 = document.getElementById('opt1').value.trim();
+    const o2 = document.getElementById('opt2').value.trim();
+    const o3 = document.getElementById('opt3').value.trim();
+    const answer = parseInt(document.getElementById('correctOpt').value);
+
+    if (!q || !o0 || !o1 || !o2 || !o3) {
+      alert('من فضلك اكتب السؤال والـ 4 اختيارات كاملة.');
+      return;
+    }
+
+    draftQuestions.push({ q, options: [o0, o1, o2, o3], answer });
+
+    document.getElementById('qText').value = '';
+    document.getElementById('opt0').value = '';
+    document.getElementById('opt1').value = '';
+    document.getElementById('opt2').value = '';
+    document.getElementById('opt3').value = '';
+    renderDraftQuestions();
+  }
+
+  function renderDraftQuestions() {
+    const container = document.getElementById('draftQuestionsList');
+    container.innerHTML = draftQuestions.map((item, idx) => `
+      <div class="q-preview-item">
+        <span><strong>س${idx + 1}:</strong> ${item.q} <small style="color:#16a34a;">(الإجابة: ${item.options[item.answer]})</small></span>
+        <button type="button" onclick="removeDraftQuestion(${idx})" style="background:#ef4444; color:#fff; border:none; padding:3px 8px; border-radius:4px; width:auto; margin:0; font-size:12px;">حذف</button>
+      </div>
+    `).join('');
+  }
+
+  function removeDraftQuestion(index) {
+    draftQuestions.splice(index, 1);
+    renderDraftQuestions();
+  }
+
+  async function saveQuiz() {
+    const teacher_name = document.getElementById('quizTeacher').value.trim();
+    const month_name = document.getElementById('quizMonth').value;
+    const title = document.getElementById('quizTitle').value.trim();
+    const msgBox = document.getElementById('quizMsg');
+
+    if (!teacher_name || !title || draftQuestions.length === 0) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'اختر المدرس واكتب عنوان الامتحان وأضف سؤالاً واحداً على الأقل.';
+      return;
+    }
+
+    const { error } = await db.from('quizzes').insert([{
+      teacher_name,
+      month_name,
+      title,
+      questions: draftQuestions
+    }]);
+
+    if (error) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'حدث خطأ: ' + error.message;
+    } else {
+      msgBox.className = 'msg success';
+      msgBox.innerText = `تم نشر الامتحان (${title}) بعدد ${draftQuestions.length} أسئلة!`;
+      document.getElementById('quizTitle').value = '';
+      draftQuestions = [];
+      renderDraftQuestions();
+      loadQuizzesManage();
+    }
+  }
+
+  async function loadQuizzesManage() {
+    const { data } = await db.from('quizzes').select('*').order('created_at', { ascending: false });
+    const list = document.getElementById('quizzesManageList');
+
+    if (!data || data.length === 0) {
+      list.innerHTML = '<p style="text-align:center; color:#6b7280; margin:5px;">لا توجد امتحانات منشورة حالياً.</p>';
+      return;
+    }
+
+    list.innerHTML = data.map(qz => `
+      <div class="manage-item">
+        <div class="manage-info">
+          <strong>📝 ${qz.title}</strong> (${qz.questions ? qz.questions.length : 0} أسئلة)<br>
+          <span class="manage-badge">${qz.teacher_name}</span>
+          <span class="manage-badge" style="background:#f3e8ff; color:#6b21a8;">${qz.month_name}</span>
+        </div>
+        <button class="delete-btn" onclick="deleteQuiz(${qz.id})">حذف</button>
+      </div>
+    `).join('');
+  }
+
+  async function deleteQuiz(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا الامتحان؟')) return;
+    await db.from('quizzes').delete().eq('id', id);
+    loadQuizzesManage();
+  }
+
+  // 5. الدعم الفني
+  async function loadAdminMessages() {
+    const { data } = await db.from('support_messages').select('*').order('created_at', { ascending: false }).limit(40);
+    const list = document.getElementById('adminChatList');
+    if (!data || data.length === 0) {
+      list.innerHTML = '<p style="text-align:center; color:#6b7280;">لا توجد رسائل من الطلاب حالياً.</p>';
+      return;
+    }
+
+    list.innerHTML = data.reverse().map(m => `
+      <div onclick="selectStudent('${m.student_name.replace(/'/g, "\\'")}')" 
+           class="chat-item ${m.sender === 'admin' ? 'chat-admin' : 'chat-student'}">
+        <strong>${m.sender === 'admin' ? '🛡️ ردك على (' + m.student_name + ')' : '👤 ' + m.student_name}:</strong>
+        <div>${m.message}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectStudent(name) {
+    document.getElementById('replyStudentName').value = name;
+    document.getElementById('adminReplyText').focus();
+  }
+
+  async function sendAdminReply() {
+    const student_name = document.getElementById('replyStudentName').value.trim();
+    const message = document.getElementById('adminReplyText').value.trim();
+    const msgBox = document.getElementById('replyMsg');
+
+    if (!student_name || !message) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'اختار الطالب واكتب الرد أولاً.';
+      return;
+    }
+
+    const { error } = await db.from('support_messages').insert([{ student_name, message, sender: 'admin' }]);
+
+    if (error) {
+      msgBox.className = 'msg error';
+      msgBox.innerText = 'خطأ: ' + error.message;
+    } else {
+      msgBox.style.display = 'none';
+      document.getElementById('adminReplyText').value = '';
+      loadAdminMessages();
+    }
+  }
+</script>
+
+</body>
+</html>

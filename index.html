@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دروس أونلاين | خلّي مذاكرتك في مكان واحد</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .bento-features-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-top: 30px;
+            text-align: right;
+        }
+        .bento-card {
+            border-radius: 22px;
+            padding: 26px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 215px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .bento-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            border-color: rgba(96, 165, 250, 0.35);
+        }
+        .bento-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .bento-num {
+            font-size: 28px;
+            font-weight: 900;
+            opacity: 0.45;
+            font-family: 'Cairo', sans-serif;
+        }
+        .bento-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            border: 1.5px solid currentColor;
+            opacity: 0.85;
+        }
+        .bento-content h3 {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: #f8fafc;
+        }
+        .bento-content p {
+            font-size: 14px;
+            line-height: 1.65;
+            color: #cbd5e1;
+        }
+
+        /* ألوان داكنة هادية متناسقة مع خلفية المنصة */
+        .card-01 {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #132544 0%, #0f1b33 100%);
+            color: #60a5fa;
+        }
+        .card-02 {
+            grid-column: span 1;
+            background: linear-gradient(135deg, #112a2e 0%, #0d1f23 100%);
+            color: #34d399;
+        }
+        .card-03 {
+            grid-column: span 1;
+            background: linear-gradient(135deg, #161f33 0%, #101726 100%);
+            color: #93c5fd;
+        }
+        .card-04 {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #1a2236 0%, #121827 100%);
+            color: #38bdf8;
+        }
+        .card-05 {
+            grid-column: span 1;
+            background: linear-gradient(135deg, #1e1b38 0%, #141226 100%);
+            color: #a78bfa;
+        }
+        .card-06 {
+            grid-column: span 1;
+            background: linear-gradient(135deg, #132833 0%, #0e1d26 100%);
+            color: #2dd4bf;
+        }
+
+        /* تنسيقات كروت الشات والتليجرام والزرار العائم */
+        .contact-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .contact-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 18px;
+            padding: 22px;
+            text-decoration: none;
+            color: #f8fafc;
+            text-align: right;
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+        }
+        .contact-card:hover {
+            transform: translateY(-4px);
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.08);
+        }
+        .contact-card-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .contact-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .contact-card h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+        .badge-easiest {
+            background: #34d399;
+            color: #064e3b;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 20px;
+        }
+        .contact-card p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+        .floating-admin-btn {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45);
+            z-index: 999;
+            transition: transform 0.2s ease;
+        }
+        .floating-admin-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 992px) {
+            .bento-features-grid { grid-template-columns: repeat(2, 1fr); }
+            .card-01, .card-04 { grid-column: span 2; }
+        }
+        @media (max-width: 576px) {
+            .bento-features-grid { grid-template-columns: 1fr; }
+            .card-01, .card-02, .card-03, .card-04, .card-05, .card-06 { grid-column: span 1; }
+            .floating-admin-btn { bottom: 75px; left: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="container nav-content">
+            <div class="logo">
+                <div class="logo-icon">🎓</div>
+                <span>دروس <b>أونلاين</b></span>
+            </div>
+            <nav class="desktop-nav">
+                <a href="#hero">الرئيسية</a>
+                <a href="#tracks">الشُعب الدراسية</a>
+                <a href="#steps">طريقة الاشتراك</a>
+                <a href="#pricing">الباقات</a>
+                <a href="#contact-admin">التواصل</a>
+                <a href="#faq">الأسئلة الشائعة</a>
+            </nav>
+            <button class="btn-login" onclick="openLoginModal()">ادخل بالكود</button>
+        </div>
+    </header>
+
+    <section id="hero" class="hero">
+        <div class="container">
+            <div class="hero-badge">✨ منصة الصف الثالث الثانوي - نظام حديث 2027</div>
+            <h1>ادخل بكودك،<br>وكمّل مذاكرتك <span class="highlight-green">من حيث وقفت.</span></h1>
+            <p class="hero-desc">كل المواد والمحاضرات بتاعتك في مكان واحد منظّم، من أي جهاز. من غير لف ولا تشتت بين منصات.</p>
+            
+            <div class="hero-actions">
+                <button class="btn-primary-lg" onclick="openLoginModal()">ادخل بالكود دلوقتي ➔</button>
+                <a href="#pricing" class="btn-secondary-lg">شوف الأسعار والباقات</a>
+            </div>
+
+            <div class="trust-badges">
+                <span>✔ سعر واضح</span>
+                <span>✔ تجربة مجانية ساعة</span>
+                <span>✔ دعم مباشر من الأدمن</span>
+            </div>
+
+            <!-- لوحة المميزات بالألوان الهادية المتناغمة (01 إلى 06) -->
+            <div class="bento-features-grid">
+                <div class="bento-card card-01">
+                    <div class="bento-top">
+                        <span class="bento-num">01</span>
+                        <div class="bento-icon">▶</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>شرح لكل درس</h3>
+                        <p>فيديوهات مرتبة تشرح الفكرة من البداية وتوصلك للحل خطوة بخطوة.</p>
+                    </div>
+                </div>
+                <div class="bento-card card-02">
+                    <div class="bento-top">
+                        <span class="bento-num">02</span>
+                        <div class="bento-icon">🕒</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>كمّل من مكانك</h3>
+                        <p>المنصة تفتكر آخر نقطة وقفت عندها، عشان ترجع للمذاكرة بسرعة.</p>
+                    </div>
+                </div>
+                <div class="bento-card card-03">
+                    <div class="bento-top">
+                        <span class="bento-num">03</span>
+                        <div class="bento-icon">⚡</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>ذاكر بالسرعة اللي تناسبك</h3>
+                        <p>بطّأ الشرح أو سرّعه حسب وقتك وطريقة استيعابك.</p>
+                    </div>
+                </div>
+                <div class="bento-card card-04">
+                    <div class="bento-top">
+                        <span class="bento-num">04</span>
+                        <div class="bento-icon">📚</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>كل المدرسين باشتراك واحد</h3>
+                        <p>بدل ما تدفع لكل مدرس لوحده، اشتراك واحد بيجمعلك محاضراتهم كلها بسعر رمزي.</p>
+                    </div>
+                </div>
+                <div class="bento-card card-05">
+                    <div class="bento-top">
+                        <span class="bento-num">05</span>
+                        <div class="bento-icon">🎧</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>دعم وقت ما تحتاج</h3>
+                        <p>لو قابلتك مشكلة في الكود أو الاستخدام هتلاقي حد يوجهك.</p>
+                    </div>
+                </div>
+                <div class="bento-card card-06">
+                    <div class="bento-top">
+                        <span class="bento-num">06</span>
+                        <div class="bento-icon">📱</div>
+                    </div>
+                    <div class="bento-content">
+                        <h3>في إيدك على الموبايل</h3>
+                        <p>افتح دروسك وراجع في أي وقت، من شاشة صغيرة أو كبيرة.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tracks" class="section">
+        <div class="container">
+            <h2 class="section-title">شُعب الصف الثالث الثانوي</h2>
+            <p class="section-subtitle">اختر شعبتك لاستعراض المواد المتاحة داخل المنصة</p>
+            <div class="grid-3">
+                <div class="glass-card track-card">
+                    <div class="icon-box blue">🧬</div>
+                    <h3>علمي علوم</h3>
+                    <p>الأحياء، الجيولوجيا، الفيزياء، الكيمياء، واللغات الأساسية.</p>
+                    <a href="dashboard.html" class="btn-outline">استعراض مواد الشعبة</a>
+                </div>
+                <div class="glass-card track-card">
+                    <div class="icon-box green">📐</div>
+                    <h3>علمي رياضة</h3>
+                    <p>الرياضيات البحتة والتطبيقية، الفيزياء، الكيمياء، واللغات.</p>
+                    <a href="dashboard.html" class="btn-outline">استعراض مواد الشعبة</a>
+                </div>
+                <div class="glass-card track-card">
+                    <div class="icon-box purple">🌍</div>
+                    <h3>الشعبة الأدبية</h3>
+                    <p>التاريخ، الجغرافيا، الفلسفة، علم النفس، واللغات.</p>
+                    <a href="dashboard.html" class="btn-outline">استعراض مواد الشعبة</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="steps" class="section bg-darker">
+        <div class="container">
+            <h2 class="section-title">٣ خطوات وتبدأ تذاكر</h2>
+            <p class="section-subtitle">من أول زيارة لحد أول محاضرة، في دقائق.</p>
+            
+            <div class="steps-grid">
+                <div class="step-card">
+                    <span class="step-num">الخطوة ١</span>
+                    <h3>اختار باقتك</h3>
+                    <p>شوف الأسعار واختار المدة اللي تناسبك (أو جرب ساعة مجاناً).</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">الخطوة ٢</span>
+                    <h3>كلّم الأدمن واستلم كودك</h3>
+                    <p>من الشات داخل الموقع أو تواصل مباشر مع الأدمن على تيليجرام، وهيبعتلك كودك فوراً.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">الخطوة ٣</span>
+                    <h3>اكتب كودك وذاكر</h3>
+                    <p>اكتب كودك بس وتدخل على موادك من أي جهاز بدون باسورد.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="pricing" class="section">
+        <div class="container">
+            <div class="step-pill">١ الخطوة الأولى</div>
+            <h2 class="section-title">اختار باقتك من غير حيرة.</h2>
+            <p class="section-subtitle">الأسعار بالجنيه المصري وبتتحدّث تلقائيًا من الإدارة.</p>
+
+            <div class="pricing-grid">
+                <!-- باقة التجربة -->
+                <div class="price-card">
+                    <div class="plan-header">
+                        <h3>ساعة واحدة</h3>
+                        <span>مدة الاشتراك: ١ ساعة</span>
+                    </div>
+                    <div class="price-amount free">مجانًا</div>
+                    <ul class="plan-features">
+                        <li>✔ الوصول للمحتوى المفعّل لحسابك</li>
+                        <li>✔ تواصل مع الإدارة عند الحاجة</li>
+                    </ul>
+                    <button class="btn-plan-primary" onclick="openChatAlert('تجربة مجانية')">اطلب التجربة المجانية</button>
+                    <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D9%83%D9%88%D8%AF%20%D8%A7%D9%84%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9%20%D9%84%D9%85%D8%AF%D8%A9%20%D8%B3%D8%A7%D8%B9%D8%A9." target="_blank" class="btn-plan-telegram">اشترك عبر تيليجرام مباشرة</a>
+                </div>
+
+                <!-- باقة الشهر -->
+                <div class="price-card">
+                    <div class="plan-header">
+                        <h3>شهر واحد</h3>
+                        <span>مدة الاشتراك: شهر</span>
+                    </div>
+                    <div class="price-amount">200 <small>جنيه</small></div>
+                    <ul class="plan-features">
+                        <li>✔ الوصول للمحتوى المفعّل لحسابك</li>
+                        <li>✔ تواصل مع الإدارة عند الحاجة</li>
+                    </ul>
+                    <button class="btn-plan-primary" onclick="openChatAlert('باقة شهر واحد - 200 جنيه')">اطلب من الموقع مباشرة</button>
+                    <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%A8%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D8%B4%D9%87%D8%B1%20%D8%A7%D9%84%D9%88%D8%A7%D8%AD%D8%AF%20(200%20%D8%AC%D9%86%D9%8A%D9%87).%20%D9%85%D8%A7%20%D9%87%D9%88%20%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%84%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%88%D8%A7%D8%B3%D8%AA%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D9%83%D9%88%D8%AF%D8%9F" target="_blank" class="btn-plan-telegram">اشترك عبر تيليجرام مباشرة</a>
+                </div>
+
+                <!-- باقة 3 شهور -->
+                <div class="price-card featured">
+                    <span class="offer-badge">الأوفر 🔥</span>
+                    <div class="plan-header">
+                        <h3>٣ شهور</h3>
+                        <span>مدة الاشتراك: ٩٠ يوم</span>
+                    </div>
+                    <div class="price-amount">500 <small>جنيه</small></div>
+                    <ul class="plan-features">
+                        <li>✔ الوصول للمحتوى المفعّل لحسابك</li>
+                        <li>✔ تواصل مع الإدارة عند الحاجة</li>
+                    </ul>
+                    <button class="btn-plan-primary" onclick="openChatAlert('باقة 3 شهور - 500 جنيه')">اطلب من الموقع مباشرة</button>
+                    <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%A8%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D9%80%203%20%D8%B4%D9%87%D9%88%D8%B1%20(500%20%D8%AC%D9%86%D9%8A%D9%87).%20%D9%85%D8%A7%20%D9%87%D9%88%20%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%84%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%88%D8%A7%D8%B3%D8%AA%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D9%83%D9%88%D8%AF%D8%9F" target="_blank" class="btn-plan-telegram">اشترك عبر تيليجرام مباشرة</a>
+                </div>
+
+                <!-- باقة السنة -->
+                <div class="price-card">
+                    <div class="plan-header">
+                        <h3>سنة كاملة</h3>
+                        <span>مدة الاشتراك: ١٢ شهر</span>
+                    </div>
+                    <div class="price-amount">1000 <small>جنيه</small></div>
+                    <ul class="plan-features">
+                        <li>✔ الوصول للمحتوى المفعّل لحسابك</li>
+                        <li>✔ تواصل مع الإدارة عند الحاجة</li>
+                    </ul>
+                    <button class="btn-plan-primary" onclick="openChatAlert('باقة السنة - 1000 جنيه')">اطلب من الموقع مباشرة</button>
+                    <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%A8%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D8%B3%D9%86%D8%A9%20%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D8%A9%20(1000%20%D8%AC%D9%86%D9%8A%D9%87).%20%D9%85%D8%A7%20%D9%87%D9%88%20%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%84%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%88%D8%A7%D8%B3%D8%AA%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D9%83%D9%88%D8%AF%D8%9F" target="_blank" class="btn-plan-telegram">اشترك عبر تيليجرام مباشرة</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم الخطوة الثانية: الشات المباشر، التواصل الخاص مع الأدمن، وقناة التليجرام العامة -->
+    <section id="contact-admin" class="section bg-darker">
+        <div class="container">
+            <div class="step-pill">٢ الخطوة الثانية</div>
+            <h2 class="section-title">كلّم الأدمن واستلم كودك.</h2>
+            <p class="section-subtitle">اختار الطريقة اللي تريحك، والرد بيوصلك على طول.</p>
+
+            <div class="contact-cards-grid">
+                <!-- شات الموقع -->
+                <a href="chat.html" class="contact-card">
+                    <div class="contact-card-icon">💬</div>
+                    <div>
+                        <div class="contact-title-row">
+                            <h3>شات مباشر من الموقع</h3>
+                        </div>
+                        <p>ابعت رسالتك للأدمن هنا من غير ما تفتح أي تطبيق</p>
+                    </div>
+                </a>
+
+                <!-- حساب الأدمن الشخصي للاشتراك -->
+                <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%85%D9%86%D8%B5%D8%A9.%20%D9%85%D8%A7%20%D9%87%D9%88%20%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%84%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%88%D8%A7%D8%B3%D8%AA%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D9%83%D9%88%D8%AF%D8%9F" target="_blank" class="contact-card">
+                    <div class="contact-card-icon">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="contact-title-row">
+                            <h3>تواصل مباشر مع الأدمن</h3>
+                            <span class="badge-easiest">الأسرع للاشتراك</span>
+                        </div>
+                        <p>كلم الأدمن خاص على تيليجرام، ابعت صورة التحويل واستلم كودك فوراً</p>
+                    </div>
+                </a>
+
+                <!-- قناة التليجرام العامة (ثابتة كما هي) -->
+                <a href="https://t.me/wwwweeee12345" target="_blank" class="contact-card">
+                    <div class="contact-card-icon">📢</div>
+                    <div>
+                        <div class="contact-title-row">
+                            <h3>قناة التليجرام العامة</h3>
+                        </div>
+                        <p>انضم لقناة المنصة لمتابعة التحديثات، المراجعات، وأخبار الدروس</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">اللي هتلاقيه جوه</h2>
+            <div class="grid-3">
+                <div class="glass-card">
+                    <div class="feature-icon">📚</div>
+                    <h3>كل مادة في مكانها</h3>
+                    <p>مواد وفصول ومحاضرات مترتبة توصلها بسهولة من غير تشتت.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="feature-icon">⏯️</div>
+                    <h3>كمّل من حيث وقفت</h3>
+                    <p>افتح المحاضرة من حسابك وكمّل على طول من نفس الثانية.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>دخول بكود واحد</h3>
+                    <p>مفيش باسورد تنساه. اكتب كودك بس وتدخل.</p>
+                </div>
+            </div>
+
+            <div class="guarantee-banner">
+                <div>
+                    <h3>طب وأنا إيش ضمني إنكم مش نصابين؟</h3>
+                    <p>من حقك تطمّن قبل ما تشترك.. فيه تجربة مجانية للموقع لمدة ساعة كاملة، اطلبها من الأدمن وجرّب بنفسك!</p>
+                </div>
+                <button class="btn-mint" onclick="openChatAlert('طلب تجربة مجانية')">اطلب التجربة الآن</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="faq" class="section bg-darker">
+        <div class="container faq-container">
+            <h2 class="section-title">أسئلة بتتكرر</h2>
+            <div class="faq-item">
+                <button class="faq-question">إزاي أسجّل الدخول؟ <span>+</span></button>
+                <div class="faq-answer">اضغط على زر "ادخل بالكود" في الأعلى، واكتب كود الاشتراك اللي استلمته من الأدمن وهتفتح معاك المواد فوراً.</div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question">إزاي أحصل على كود الاشتراك؟ <span>+</span></button>
+                <div class="faq-answer">اختار الباقة المناسبة ليك من قسم الباقات واضغط "اشترك عبر تيليجرام مباشرة" أو تواصل مع الأدمن، وبعد إرسال صورة التحويل بيوصلك الكود في دقائق.</div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question">هل فيه تجربة مجانية؟ <span>+</span></button>
+                <div class="faq-answer">أيوه طبعاً! تقدر تطلب كود تجربة مجانية لمدة ساعة كاملة تشوف فيها جودة الشرح وتنظيم المنصة قبل ما تدفع أي جنيه.</div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question">هل كل المواد بتظهر بعد تسجيل الدخول؟ <span>+</span></button>
+                <div class="faq-answer">نعم، بمجرد إدخال كودك بتظهر لك جميع مواد شعبتك (علمي علوم أو علمي رياضة أو أدبي) مرتبة بالفصول والمحاضرات.</div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p class="footer-brand">دروس أونلاين — خلّي مذاكرتك في مكان واحد.</p>
+            <p class="footer-copy">الأسعار بالجنيه المصري • &copy; 2026 دروس أونلاين | <a href="#hero">الرجوع لفوق ↑</a></p>
+        </div>
+    </footer>
+
+    <!-- زرار كلم الأدمن العائم (يوجه لحساب الأدمن الشخصي على تيليجرام) -->
+    <a href="https://t.me/EngAbdoAyman?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%85%D9%86%D8%B5%D8%A9.%20%D9%85%D8%A7%20%D9%87%D9%88%20%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%84%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%88%D8%A7%D8%B3%D8%AA%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D9%83%D9%88%D8%AF%D8%9F" target="_blank" class="floating-admin-btn">
+        💬 كلّم الأدمن للاشتراك
+    </a>
+
+    <div class="mobile-bottom-nav">
+        <a href="#hero" class="nav-item active">🏠<span>الرئيسية</span></a>
+        <a href="#pricing" class="nav-item">🏷️<span>الباقات</span></a>
+        <a href="https://t.me/EngAbdoAyman" target="_blank" class="nav-item">💬<span>الأدمن</span></a>
+        <button class="nav-item login-tab" onclick="openLoginModal()">🚪<span>دخول</span></button>
+    </div>
+
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-box">
+            <button class="close-modal" onclick="closeLoginModal()">✕</button>
+            <div class="modal-icon">🔑</div>
+            <h3>اكتب كودك وادخل</h3>
+            <p>اكتب كود الاشتراك بتاعك. من غير باسورد ولا بيانات كتير.</p>
+            <input type="text" id="studentCode" placeholder="مثال: STU-671232">
+            <button class="btn-primary-lg full-width" onclick="verifyCode()">دخول للمنصة الآن</button>
+            <p id="codeMessage" class="code-msg"></p>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://vgetzjsdfcswauaoqbhi.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_ZrIoFQS1lwzwNWi43DcPpw_h4Yk_pK5';
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        document.querySelectorAll('.faq-question').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = btn.parentElement;
+                item.classList.toggle('open');
+                const span = btn.querySelector('span');
+                span.textContent = item.classList.contains('open') ? '−' : '+';
+            });
+        });
+
+        function openLoginModal() { document.getElementById('loginModal').style.display = 'flex'; }
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        async function verifyCode() {
+            const enteredCode = document.getElementById('studentCode').value.trim();
+            const msg = document.getElementById('codeMessage');
+
+            if (!enteredCode) {
+                msg.style.color = '#f87171';
+                msg.textContent = '❌ من فضلك اكتب الكود أولاً.';
+                return;
+            }
+
+            msg.style.color = '#38bdf8';
+            msg.textContent = '⏳ جاري التحقق من الكود...';
+
+            const { data: found, error } = await db
+                .from('student_codes')
+                .select('*')
+                .eq('code', enteredCode)
+                .single();
+
+            if (error || !found) {
+                msg.style.color = '#f87171';
+                msg.textContent = '❌ الكود غير صحيح! تأكد من الكود أو تواصل مع الأدمن.';
+            } else if (Date.now() > found.expires_at) {
+                msg.style.color = '#fbbf24';
+                msg.textContent = '⚠️ انتهت مدة اشتراك هذا الكود، يرجى التجديد.';
+            } else {
+                msg.style.color = '#34d399';
+                msg.textContent = `✅ أهلاً يا ${found.student_name}، جاري الدخول لموادك...`;
+                localStorage.setItem('student_name', found.student_name);
+                localStorage.setItem('student_code', found.code);
+                localStorage.setItem('current_student', JSON.stringify(found));
+                setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+            }
+        }
+
+        function openChatAlert(planName) {
+            localStorage.setItem('selected_plan', planName);
+            window.location.href = 'chat.html';
+        }
+    </script>
+</body>
+</html>

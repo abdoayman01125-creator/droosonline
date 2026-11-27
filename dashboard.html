@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الطالب | دروس أونلاين</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-main: #080c14;
+            --card-bg: #111827;
+            --card-border: #1f2937;
+            --primary-blue: #3b82f6;
+            --cyan-accent: #06b6d4;
+            --mint-green: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.6; padding-bottom: 50px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        .topbar {
+            background: rgba(11, 17, 30, 0.95);
+            border-bottom: 1px solid var(--card-border);
+            padding: 14px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .topbar-content { display: flex; justify-content: space-between; align-items: center; }
+        .student-pill {
+            background: #1e293b;
+            padding: 6px 16px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .student-avatar {
+            background: var(--primary-blue);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .brand { font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+        .brand span { color: var(--primary-blue); }
+
+        .welcome-box {
+            background: linear-gradient(135deg, #111b33 0%, #0d1424 100%);
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 25px;
+            margin: 25px 0;
+        }
+        .track-badge {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .welcome-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .welcome-header h1 { font-size: 28px; font-weight: 800; }
+        .stats-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .stat-pill {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--card-border);
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+
+        .sub-alert {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+            padding: 12px 18px;
+            border-radius: 12px;
+            margin-top: 18px;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .resume-bar {
+            background: linear-gradient(90deg, #162447 0%, #111827 100%);
+            border: 1px solid #2563eb;
+            border-radius: 14px;
+            padding: 15px 20px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .resume-bar:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(37, 99, 235, 0.25); }
+        .play-btn-sm {
+            background: var(--cyan-accent);
+            color: #080c14;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+        .back-btn {
+            background: #1e293b;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .back-btn:hover { background: var(--primary-blue); }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .subject-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .subject-card:hover { transform: translateY(-5px); border-color: var(--cyan-accent); }
+        .subject-cover {
+            height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+        }
+        .grad-orange { background: linear-gradient(135deg, #9a3412, #854d0e); }
+        .grad-green  { background: linear-gradient(135deg, #065f46, #0f766e); }
+        .grad-purple { background: linear-gradient(135deg, #4c1d95, #312e81); }
+        .grad-blue   { background: linear-gradient(135deg, #1e3a8a, #1d4ed8); }
+        .grad-pink   { background: linear-gradient(135deg, #831843, #701a75); }
+
+        .subject-body { padding: 18px; }
+        .subject-body h3 { font-size: 20px; margin-bottom: 4px; }
+        .subject-body span { color: var(--text-muted); font-size: 13px; display: block; margin-bottom: 14px; }
+        .btn-cyan {
+            width: 100%;
+            background: linear-gradient(90deg, #06b6d4, #0284c7);
+            color: #080c14;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .teacher-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 22px;
+            text-align: center;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .teacher-card:hover { transform: translateY(-5px); border-color: var(--primary-blue); }
+        .teacher-img-wrap {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            padding: 4px;
+            background: linear-gradient(135deg, #3b82f6, #34d399);
+        }
+        .teacher-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: #1e293b;
+        }
+        .teacher-card h3 { font-size: 19px; margin-bottom: 5px; }
+        .teacher-card p { color: var(--text-muted); font-size: 13px; margin-bottom: 15px; }
+
+        .player-layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .player-layout { grid-template-columns: 1fr; }
+        }
+        .playlist-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 18px;
+        }
+        .playlist-item {
+            background: #182234;
+            border: 1px solid transparent;
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .playlist-item.active {
+            border-color: var(--primary-blue);
+            background: #1e3a8a;
+        }
+        .quiz-item-btn {
+            background: #2e1065;
+            border: 1px solid #7c3aed;
+        }
+        .quiz-item-btn.active {
+            background: #5b21b6;
+            border-color: #c4b5fd;
+        }
+
+        .video-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+        .video-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        .video-frame iframe { width: 100%; height: 100%; border: none; }
+        
+        .block-top-yt { position: absolute; top: 0; left: 0; right: 0; height: 55px; z-index: 10; }
+        .block-logo-yt { position: absolute; bottom: 36px; right: 0; width: 110px; height: 45px; z-index: 10; }
+
+        /* زر تحميل المذكرة PDF */
+        .pdf-download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .pdf-download-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* واجهة الامتحان الإلكتروني */
+        .quiz-container { padding: 10px 0; }
+        .quiz-q-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 15px;
+        }
+        .quiz-q-card h4 { margin-bottom: 12px; font-size: 16px; color: #f8fafc; }
+        .quiz-opt-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #0f172a;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .quiz-opt-label:hover { border-color: #3b82f6; }
+        .quiz-opt-label.correct-ans { background: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+        .quiz-opt-label.wrong-ans { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; }
+        .score-banner {
+            background: linear-gradient(135deg, #4c1d95, #1e3a8a);
+            padding: 20px;
+            border-radius: 14px;
+            text-align: center;
+            margin-top: 15px;
+            border: 1px solid #8b5cf6;
+        }
+
+        .floating-chat {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: var(--cyan-accent);
+            color: #080c14;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-weight: 800;
+            text-decoration: none;
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.4);
+            z-index: 200;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="container topbar-content">
+            <div class="brand">🎓 دروس <span>أونلاين</span></div>
+            <div class="student-pill">
+                <div class="student-avatar" id="studentInitial">ط</div>
+                <span id="topStudentName">أهلاً يا بطل (كود مفعّل)</span>
+                <a href="index.html" onclick="logoutStudent()" style="color:#f87171; text-decoration:none; font-size:12px; margin-right:8px;">خروج</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="welcome-box">
+            <span class="track-badge">الصف الثالث الثانوي • نظام حديث 2027</span>
+            <div class="welcome-header">
+                <h1 id="welcomeTitle">مساء الخير يا بطل 👋</h1>
+                <div class="stats-row">
+                    <div class="stat-pill">📚 5 مواد</div>
+                    <div class="stat-pill">🗓️ دفعة 2027</div>
+                    <div class="stat-pill">✅ تم التفعيل بنجاح</div>
+                </div>
+            </div>
+
+            <div class="sub-alert">
+                <span>⚠️ اشتراكك شغّال ومفعّل بالكود الخاص بك.</span>
+                <span>تواصل مع الإدارة للتجديد في أي وقت</span>
+            </div>
+
+            <div class="resume-bar" onclick="resumeLastVideo()">
+                <div>
+                    <small style="color:#60a5fa; font-weight:700;">⏯️ كمّل من حيث وقفت</small>
+                    <h4 style="font-size:16px;" id="lastWatchedTitle">اضغط هنا لمتابعة آخر محاضرة</h4>
+                </div>
+                <div class="play-btn-sm">▶</div>
+            </div>
+        </div>
+
+        <div class="breadcrumb" id="breadcrumb">
+            <button class="back-btn hidden" id="backBtn" onclick="goBack()">➔ رجوع</button>
+            <span id="pathText">المواد الدراسية</span>
+        </div>
+
+        <!-- 1. قسم المواد الدراسية -->
+        <div id="subjectsView" class="cards-grid">
+            <div class="subject-card" onclick="openTeachers('اللغة العربية')">
+                <div class="subject-cover grad-blue">📖</div>
+                <div class="subject-body">
+                    <h3>اللغة العربية</h3>
+                    <span>اضغط لعرض المدرسين</span>
+                    <button class="btn-cyan">المدرسين ❮</button>
+                </div>
+            </div>
+
+            <div class="subject-card" onclick="openTeachers('الفيزياء')">
+                <div class="subject-cover grad-green">⚡</div>
+                <div class="subject-body">
+                    <h3>الفيزياء</h3>
+                    <span>اضغط لعرض المدرسين</span>
+                    <button class="btn-cyan">المدرسين ❮</button>
+                </div>
+            </div>
+
+            <div class="subject-card" onclick="openTeachers('الكيمياء')">
+                <div class="subject-cover grad-orange">🧪</div>
+                <div class="subject-body">
+                    <h3>الكيمياء</h3>
+                    <span>اضغط لعرض المدرسين</span>
+                    <button class="btn-cyan">المدرسين ❮</button>
+                </div>
+            </div>
+
+            <div class="subject-card" onclick="openTeachers('الأحياء')">
+                <div class="subject-cover grad-pink">🧬</div>
+                <div class="subject-body">
+                    <h3>الأحياء</h3>
+                    <span>اضغط لعرض المدرسين</span>
+                    <button class="btn-cyan">المدرسين ❮</button>
+                </div>
+            </div>
+
+            <div class="subject-card" onclick="openTeachers('اللغة الإنجليزية')">
+                <div class="subject-cover grad-purple">🌍</div>
+                <div class="subject-body">
+                    <h3>English</h3>
+                    <span>اضغط لعرض المدرسين</span>
+                    <button class="btn-cyan">المدرسين ❮</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. قسم المدرسين -->
+        <div id="teachersView" class="cards-grid hidden"></div>
+
+        <!-- 3. قسم الشهور -->
+        <div id="lecturesView" class="cards-grid hidden"></div>
+
+        <!-- 4. قسم مشغل الفيديو والامتحانات -->
+        <div id="playerView" class="player-layout hidden">
+            <div class="playlist-box">
+                <h3 style="margin-bottom:15px;" id="playlistHeading">محتوى الشهر</h3>
+                <div id="playlistItems"></div>
+
+                <div id="quizzesSidebarSection" class="hidden" style="margin-top:20px; border-top:1px solid #334155; padding-top:15px;">
+                    <h4 style="margin-bottom:10px; color:#c4b5fd;">📝 امتحانات الشهر</h4>
+                    <div id="quizSidebarItems"></div>
+                </div>
+            </div>
+
+            <div class="video-box">
+                <!-- عرض الفيديو والمذكرة -->
+                <div id="videoContentArea">
+                    <div class="video-frame" oncontextmenu="return false;">
+                        <div class="block-top-yt"></div>
+                        <div class="block-logo-yt"></div>
+                        <iframe id="videoPlayer" 
+                                src="" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allowfullscreen></iframe>
+                    </div>
+                    <h2 id="videoTitle">عنوان المحاضرة</h2>
+                    <p id="videoDesc" style="color:var(--text-muted); font-size:14px;">شرح المحاضرة</p>
+                    <a id="lessonPdfBtn" href="#" target="_blank" class="pdf-download-btn hidden">📄 تحميل / فتح مذكرة المحاضرة (PDF)</a>
+                </div>
+
+                <!-- عرض الامتحان الإلكتروني -->
+                <div id="quizContentArea" class="hidden">
+                    <h2 id="activeQuizTitle" style="color:#c4b5fd; margin-bottom:15px;">📝 عنوان الامتحان</h2>
+                    <div id="quizQuestionsContainer" class="quiz-container"></div>
+                    <button id="submitQuizBtn" onclick="submitActiveQuiz()" class="btn-cyan" style="margin-top:15px; background:linear-gradient(90deg, #8b5cf6, #6d28d9); color:#fff;">تسليم الإجابات وعرض النتيجة ✅</button>
+                    <div id="quizResultBox" class="score-banner hidden"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a href="chat.html" class="floating-chat">💬 تواصل مع الأدمن</a>
+
+    <script>
+        const SUPABASE_URL = 'https://vgetzjsdfcswauaoqbhi.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_ZrIoFQS1lwzwNWi43DcPpw_h4Yk_pK5';
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const studentName = localStorage.getItem('student_name');
+        const studentCode = localStorage.getItem('student_code');
+        if (!studentCode) {
+            window.location.href = 'index.html';
+        } else if (studentName) {
+            document.getElementById('topStudentName').textContent = `أهلاً يا ${studentName}`;
+            document.getElementById('welcomeTitle').textContent = `أهلاً بيك يا ${studentName} 👋`;
+            document.getElementById('studentInitial').textContent = studentName.charAt(0);
+        }
+
+        function logoutStudent() {
+            localStorage.removeItem('student_name');
+            localStorage.removeItem('student_code');
+            localStorage.removeItem('current_student');
+        }
+
+        let uploadedLessons = [];
+        let uploadedTeachers = [];
+        let uploadedQuizzes = [];
+
+        async function fetchAllDataFromDB() {
+            const [lessonsRes, teachersRes, quizzesRes] = await Promise.all([
+                db.from('lessons').select('*').order('created_at', { ascending: true }),
+                db.from('teachers').select('*').order('created_at', { ascending: true }),
+                db.from('quizzes').select('*').order('created_at', { ascending: true })
+            ]);
+            if (lessonsRes.data) uploadedLessons = lessonsRes.data;
+            if (teachersRes.data) uploadedTeachers = teachersRes.data;
+            if (quizzesRes.data) uploadedQuizzes = quizzesRes.data;
+
+            const savedLast = JSON.parse(localStorage.getItem('last_watched_video') || 'null');
+            if (savedLast) {
+                document.getElementById('lastWatchedTitle').textContent = savedLast.title;
+            }
+        }
+        fetchAllDataFromDB();
+
+        function getInternalEmbedUrl(rawInput) {
+            if (!rawInput) return '';
+            const clean = rawInput.trim();
+
+            const ytRegex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            const ytMatch = clean.match(ytRegex);
+
+            if (ytMatch && ytMatch[1]) {
+                return `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?modestbranding=1&rel=0&iv_load_policy=3`;
+            }
+            if (/^[a-zA-Z0-9_-]{11}$/.test(clean)) {
+                return `https://www.youtube-nocookie.com/embed/${clean}?modestbranding=1&rel=0&iv_load_policy=3`;
+            }
+            if (clean.includes('vimeo.com/')) {
+                const vimeoId = clean.split('vimeo.com/')[1].split(/[/?#]/)[0];
+                return `https://player.vimeo.com/video/${vimeoId}`;
+            }
+            if (/^\d+$/.test(clean)) {
+                return `https://player.vimeo.com/video/${clean}`;
+            }
+            return clean;
+        }
+
+        const defaultTeachers = {
+            'اللغة العربية': [
+                { name: 'أ/ محمد صلاح', desc: 'عملاق اللغة العربية للثانوية العامة', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' },
+                { name: 'أ/ رضا الفاروق', desc: 'أستاذ اللغة العربية والنحو', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }
+            ],
+            'الفيزياء': [
+                { name: 'م/ محمود مجدي', desc: 'تبسيط الفيزياء والنظام الحديث', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' },
+                { name: 'م/ محمد عبدالمعبود', desc: 'خبير الفيزياء للثانوية العامة', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }
+            ],
+            'الكيمياء': [
+                { name: 'أ/ خالد صقر', desc: 'الكيمياء العضوية وغير العضوية', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' },
+                { name: 'د/ عبدالجواد', desc: 'تبسيط المعادلات والتفاعلات', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }
+            ],
+            'الأحياء': [
+                { name: 'د/ أحمد الجوهري', desc: 'شرح الأحياء والجيولوجيا', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }
+            ],
+            'اللغة الإنجليزية': [
+                { name: 'مستر/ عمرو رجب', desc: 'قواعد وكلمات وترجمة', img: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }
+            ]
+        };
+
+        let currentStep = 'subjects';
+        let selectedSubject = '';
+        let selectedTeacher = '';
+        let selectedMonth = '';
+        let currentActiveQuiz = null;
+
+        function openTeachers(subject) {
+            selectedSubject = subject;
+            currentStep = 'teachers';
+            document.getElementById('subjectsView').classList.add('hidden');
+            document.getElementById('lecturesView').classList.add('hidden');
+            document.getElementById('playerView').classList.add('hidden');
+
+            const container = document.getElementById('teachersView');
+            container.innerHTML = '';
+            container.classList.remove('hidden');
+
+            const dbTeachers = uploadedTeachers.filter(t => t.subject && t.subject.includes(subject));
+            const baseList = defaultTeachers[subject] || [];
+            const combined = [...dbTeachers.map(t => ({
+                name: t.name,
+                desc: t.description || `مدرس ${t.subject}`,
+                img: t.image_url || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+            }))];
+
+            baseList.forEach(bt => {
+                if (!combined.some(c => c.name === bt.name)) {
+                    combined.push(bt);
+                }
+            });
+
+            combined.forEach(teacher => {
+                container.innerHTML += `
+                    <div class="teacher-card" onclick="openMonths('${teacher.name.replace(/'/g, "\\'")}')">
+                        <div class="teacher-img-wrap">
+                            <img src="${teacher.img}" alt="${teacher.name}" class="teacher-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'">
+                        </div>
+                        <h3>${teacher.name}</h3>
+                        <p>${teacher.desc}</p>
+                        <button class="btn-cyan">دخول الشهور ❮</button>
+                    </div>
+                `;
+            });
+
+            document.getElementById('backBtn').classList.remove('hidden');
+            document.getElementById('pathText').textContent = `المواد الدراسية  ❮  ${subject}`;
+        }
+
+        function openMonths(teacherName) {
+            selectedTeacher = teacherName;
+            currentStep = 'months';
+            document.getElementById('teachersView').classList.add('hidden');
+            document.getElementById('playerView').classList.add('hidden');
+
+            const container = document.getElementById('lecturesView');
+            container.classList.remove('hidden');
+            container.innerHTML = '';
+
+            const teacherLessons = uploadedLessons.filter(l => 
+                (l.teacher_name && l.teacher_name === teacherName) || 
+                (!l.teacher_name && l.subject && l.subject.includes(selectedSubject))
+            );
+            const teacherQuizzes = uploadedQuizzes.filter(q => q.teacher_name === teacherName);
+
+            const defaultMonths = ['الشهر الأول', 'الشهر الثاني', 'الشهر الثالث'];
+            const dbMonths = [
+                ...teacherLessons.map(l => l.month_name || 'الشهر الأول'),
+                ...teacherQuizzes.map(q => q.month_name || 'الشهر الأول')
+            ];
+            const allMonths = [...new Set([...defaultMonths, ...dbMonths])];
+
+            const gradients = ['grad-blue', 'grad-green', 'grad-purple', 'grad-orange', 'grad-pink'];
+
+            allMonths.forEach((month, idx) => {
+                const lCount = teacherLessons.filter(l => (l.month_name || 'الشهر الأول') === month).length;
+                const qCount = teacherQuizzes.filter(q => (q.month_name || 'الشهر الأول') === month).length;
+                const grad = gradients[idx % gradients.length];
+                container.innerHTML += `
+                    <div class="subject-card" onclick="openMonthPlayer('${month.replace(/'/g, "\\'")}')">
+                        <div class="subject-cover ${grad}">🎓</div>
+                        <div class="subject-body">
+                            <h3>${month}</h3>
+                            <span>${lCount} محاضرات • ${qCount} امتحانات</span>
+                            <button class="btn-cyan">فتح المحتوى ❮</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('pathText').textContent = `${selectedSubject}  ❮  ${teacherName}`;
+        }
+
+        function openMonthPlayer(monthName) {
+            selectedMonth = monthName;
+            const lessons = uploadedLessons.filter(l => 
+                ((l.teacher_name && l.teacher_name === selectedTeacher) || (!l.teacher_name && l.subject && l.subject.includes(selectedSubject))) &&
+                ((l.month_name || 'الشهر الأول') === monthName)
+            );
+            const quizzes = uploadedQuizzes.filter(q => 
+                q.teacher_name === selectedTeacher && (q.month_name || 'الشهر الأول') === monthName
+            );
+
+            if (lessons.length === 0 && quizzes.length === 0) {
+                alert(`لا توجد محاضرات أو امتحانات مرفوعة في (${monthName}) لهذا المدرس حالياً.`);
+                return;
+            }
+
+            currentStep = 'player';
+            document.getElementById('lecturesView').classList.add('hidden');
+            document.getElementById('playerView').classList.remove('hidden');
+            document.getElementById('playlistHeading').textContent = `محتوى ${monthName}`;
+
+            // عرض المحاضرات
+            const listContainer = document.getElementById('playlistItems');
+            listContainer.innerHTML = lessons.map((l, i) => {
+                const embedUrl = getInternalEmbedUrl(l.video_id);
+                return `
+                    <div class="playlist-item ${i === 0 ? 'active' : ''}" 
+                         onclick="playLessonInPlatform(this, '${l.title.replace(/'/g, "\\'")}', '${embedUrl}', '${(l.description || '').replace(/'/g, "\\'")}', '${(l.pdf_url || '').replace(/'/g, "\\'")}')">
+                        <span>${i + 1}. ${l.title} ${l.pdf_url ? '📄' : ''}</span>
+                        <small style="color:#34d399;">فيديو</small>
+                    </div>
+                `;
+            }).join('');
+
+            // عرض الامتحانات في القائمة الجانبية
+            const quizSection = document.getElementById('quizzesSidebarSection');
+            const quizContainer = document.getElementById('quizSidebarItems');
+            if (quizzes.length > 0) {
+                quizSection.classList.remove('hidden');
+                quizContainer.innerHTML = quizzes.map(qz => `
+                    <div class="playlist-item quiz-item-btn" onclick="openQuizInPlatform(this, ${qz.id})">
+                        <span>📝 ${qz.title}</span>
+                        <small style="color:#c4b5fd;">ابدأ</small>
+                    </div>
+                `).join('');
+            } else {
+                quizSection.classList.add('hidden');
+            }
+
+            if (lessons.length > 0) {
+                const first = lessons[0];
+                const firstUrl = getInternalEmbedUrl(first.video_id);
+                playLessonInPlatform(listContainer.children[0], first.title, firstUrl, first.description || '', first.pdf_url || '');
+            } else if (quizzes.length > 0) {
+                openQuizInPlatform(quizContainer.children[0], quizzes[0].id);
+            }
+
+            document.getElementById('backBtn').classList.remove('hidden');
+            document.getElementById('pathText').textContent = `${selectedTeacher}  ❮  ${monthName}`;
+        }
+
+        function playLessonInPlatform(element, title, embedUrl, desc, pdfUrl) {
+            document.querySelectorAll('.playlist-item').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+
+            document.getElementById('quizContentArea').classList.add('hidden');
+            document.getElementById('videoContentArea').classList.remove('hidden');
+
+            document.getElementById('videoTitle').textContent = title;
+            document.getElementById('videoDesc').textContent = desc || 'مشاهدة ممتعة داخل منصة دروس أونلاين.';
+            document.getElementById('videoPlayer').src = embedUrl;
+
+            const pdfBtn = document.getElementById('lessonPdfBtn');
+            if (pdfUrl && pdfUrl.trim() !== '') {
+                pdfBtn.href = pdfUrl;
+                pdfBtn.classList.remove('hidden');
+            } else {
+                pdfBtn.classList.add('hidden');
+            }
+
+            localStorage.setItem('last_watched_video', JSON.stringify({ title, embedUrl, desc, pdfUrl }));
+            document.getElementById('lastWatchedTitle').textContent = title;
+        }
+
+        function openQuizInPlatform(element, quizId) {
+            const quiz = uploadedQuizzes.find(q => q.id === quizId);
+            if (!quiz) return;
+            currentActiveQuiz = quiz;
+
+            document.querySelectorAll('.playlist-item').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+
+            // إيقاف الفيديو عند فتح الامتحان
+            document.getElementById('videoPlayer').src = '';
+            document.getElementById('videoContentArea').classList.add('hidden');
+            document.getElementById('quizContentArea').classList.remove('hidden');
+
+            document.getElementById('activeQuizTitle').textContent = `📝 ${quiz.title}`;
+            document.getElementById('quizResultBox').classList.add('hidden');
+            document.getElementById('submitQuizBtn').classList.remove('hidden');
+
+            const qContainer = document.getElementById('quizQuestionsContainer');
+            qContainer.innerHTML = quiz.questions.map((item, qIdx) => `
+                <div class="quiz-q-card" id="qCard_${qIdx}">
+                    <h4>س${qIdx + 1}: ${item.q}</h4>
+                    ${item.options.map((opt, oIdx) => `
+                        <label class="quiz-opt-label" id="optLabel_${qIdx}_${oIdx}">
+                            <input type="radio" name="quiz_q_${qIdx}" value="${oIdx}">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            `).join('');
+        }
+
+        function submitActiveQuiz() {
+            if (!currentActiveQuiz) return;
+            const questions = currentActiveQuiz.questions;
+            let score = 0;
+
+            questions.forEach((item, qIdx) => {
+                const selected = document.querySelector(`input[name="quiz_q_${qIdx}"]:checked`);
+                const userAns = selected ? parseInt(selected.value) : -1;
+
+                // تلوين الإجابة الصحيحة والخاطئة
+                const correctLabel = document.getElementById(`optLabel_${qIdx}_${item.answer}`);
+                if (correctLabel) correctLabel.classList.add('correct-ans');
+
+                if (userAns === item.answer) {
+                    score++;
+                } else if (userAns !== -1) {
+                    const wrongLabel = document.getElementById(`optLabel_${qIdx}_${userAns}`);
+                    if (wrongLabel) wrongLabel.classList.add('wrong-ans');
+                }
+            });
+
+            document.getElementById('submitQuizBtn').classList.add('hidden');
+            const resBox = document.getElementById('quizResultBox');
+            resBox.classList.remove('hidden');
+            resBox.innerHTML = `
+                <h3>🎉 نتيجتك في الامتحان</h3>
+                <p style="font-size:24px; font-weight:900; color:#34d399; margin-top:5px;">${score} من ${questions.length}</p>
+                <small style="color:#cbd5e1;">تم تلوين الإجابات الصحيحة باللون الأخضر للمراجعة</small>
+            `;
+        }
+
+        function resumeLastVideo() {
+            const saved = JSON.parse(localStorage.getItem('last_watched_video') || 'null');
+            if (!saved) {
+                alert('اختر مادة ومدرس وابدأ أول محاضرة ليك!');
+                return;
+            }
+            currentStep = 'player';
+            document.getElementById('subjectsView').classList.add('hidden');
+            document.getElementById('teachersView').classList.add('hidden');
+            document.getElementById('lecturesView').classList.add('hidden');
+            document.getElementById('playerView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+            playLessonInPlatform(null, saved.title, saved.embedUrl, saved.desc, saved.pdfUrl || '');
+        }
+
+        function goBack() {
+            document.getElementById('videoPlayer').src = '';
+            if (currentStep === 'player') {
+                if (selectedTeacher) openMonths(selectedTeacher);
+                else resetToSubjects();
+            } else if (currentStep === 'months') {
+                openTeachers(selectedSubject);
+            } else {
+                resetToSubjects();
+            }
+        }
+
+        function resetToSubjects() {
+            currentStep = 'subjects';
+            selectedTeacher = '';
+            selectedSubject = '';
+            selectedMonth = '';
+            document.getElementById('teachersView').classList.add('hidden');
+            document.getElementById('lecturesView').classList.add('hidden');
+            document.getElementById('playerView').classList.add('hidden');
+            document.getElementById('subjectsView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            document.getElementById('pathText').textContent = 'المواد الدراسية';
+        }
+    </script>
+</body>
+</html>
